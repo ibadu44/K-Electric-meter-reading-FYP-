@@ -1,0 +1,339 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Arial', sans-serif;
+}
+
+body {
+    display: flex;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #e6f0fa 0%, #b3d4fc 100%);
+}
+
+.sidebar {
+    width: 80px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #2c2c2c;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    transition: width 0.3s ease;
+    overflow: hidden;
+    z-index: 100;
+}
+
+.sidebar:hover {
+    width: 200px;
+}
+
+.logo {
+    margin-bottom: 40px;
+    text-align: center;
+    position: relative;
+}
+
+.logo-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.sidebar:hover .logo-text {
+    opacity: 1;
+}
+
+.logo-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle, rgba(91, 188, 229, 0.3) 0%, transparent 70%);
+    transform: translate(-50%, -50%);
+    animation: glowPulse 2s infinite alternate;
+    border-radius: 50%;
+    z-index: -1;
+}
+#meterImage {
+    max-width: 100%;
+    width: 400px;         /* Resize as needed */
+    height: 200px;
+    display: block;
+    margin: 20px auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    border: 2px solid #ccc;
+  }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #f7f9fc;
+    text-align: center;
+    padding: 40px;
+  }
+.nav-menu {
+    flex-grow: 1;
+    width: 100%;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    color: #fff;
+    text-decoration: none;
+    padding: 15px 20px;
+    font-size: 12px;
+    margin: 5px 0;
+    width: 100%;
+    transition: background 0.3s ease, transform 0.3s ease, color 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-item .icon {
+    font-size: 24px;
+    margin-right: 15px;
+    transition: transform 0.3s ease, color 0.3s ease;
+}
+
+.nav-item .nav-label {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.3s ease;
+}
+
+.sidebar:hover .nav-item .nav-label {
+    opacity: 1;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-3px);
+}
+
+.nav-item:hover .icon {
+    transform: scale(1.2);
+    color: #5bbce5;
+}
+
+.nav-item:hover::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(91, 188, 229, 0.2), transparent);
+    animation: slideGlow 1.5s infinite;
+}
+
+.nav-item.active {
+    background: #007bff;
+    color: #fff;
+}
+
+.nav-item.active .icon {
+    color: #fff;
+    transform: scale(1.1);
+}
+
+.nav-item.active:hover {
+    transform: none;
+}
+
+.nav-item.active::after {
+    display: none;
+}
+
+@keyframes glowPulse {
+    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+    100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.2; }
+}
+
+@keyframes slideGlow {
+    0% { left: -100%; }
+    20% { left: 100%; }
+    100% { left: 100%; }
+}
+
+.main-content {
+    margin-left: 80px;
+    flex-grow: 1;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #e6f0fa 0%, #b3d4fc 100%);
+    min-height: 100vh;
+    position: relative;
+    z-index: 200;
+    transition: margin-left 0.3s ease;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    background: linear-gradient(90deg, #5bbce5 0%, #3be1fb 100%);
+    padding: 15px 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(91, 188, 229, 0.3);
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+}
+
+.header-title h1 {
+    font-size: 28px;
+    color: #fff;
+    margin-right: 20px;
+}
+
+.header-title select {
+    padding: 8px 15px;
+    border-radius: 25px;
+    border: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.header-title select:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.download-btn {
+    padding: 10px 20px;
+    border-radius: 25px;
+    border: none;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.download-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+}
+
+.content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex-grow: 1;
+    align-items: flex-start;
+    justify-content: space-between;
+    box-sizing: border-box;
+    padding: 1rem;
+    max-width: 100%;
+    overflow: auto;
+}
+
+
+.content {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+    flex: 1;
+    min-width: 300px;
+    height: 500px;
+    transition: transform 0.3s ease;
+}
+
+.chart-section:hover {
+    transform: translateY(-5px);
+}
+
+.chart-section h2 {
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: #333;
+    font-weight: 600;
+}
+.footer-ticker {
+    margin-top: 30px;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.footer-ticker marquee {
+    font-size: 16px;
+    color: #666;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 60px;
+    }
+
+    .sidebar:hover {
+        width: 60px;
+    }
+
+    .main-content {
+        margin-left: 60px;
+    }
+
+    .logo-text {
+        opacity: 0;
+    }
+
+    .nav-item .nav-label {
+        opacity: 0;
+    }
+
+    .content {
+        flex-direction: column;
+    }
+
+    .chart-section {
+        height: 400px;
+    }
+
+    .widget-container {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .widget {
+        width: 100%;
+        max-width: 250px;
+    }
+
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .download-btn {
+        margin-top: 10px;
+    }
+}
+
+@media (min-width: 769px) {
+    .sidebar:hover ~ .main-content {
+        margin-left: 200px;
+    }
+}
+

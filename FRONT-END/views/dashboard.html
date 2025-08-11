@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - K-Electric Meter</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+</head>
+
+<body>
+  <div class="sidebar">
+    <div class="logo">
+      <span class="logo-text">K-ELECTRIC</span>
+      <div class="logo-glow"></div>
+    </div>
+    <nav class="nav-menu">
+      <a href="/home" class="nav-item">
+        <span class="icon">🏠</span>
+        <span class="nav-label">Home</span>
+      </a>
+      <a href="/dashboard" class="nav-item active">
+        <span class="icon">📊</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="/data" class="nav-item">
+        <span class="icon">📋</span>
+        <span class="nav-label">Data</span>
+      </a>
+      <a href="/alert" class="nav-item" id="alertNavItem">
+        <span class="icon">🔔</span>
+        <span class="nav-label">Alert</span>
+      </a>
+      <a href="/logout" class="nav-item">
+        <span class="icon">🚪</span>
+        <span class="nav-label">Sign Out</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="main-content">
+    <div class="header">
+      <div class="header-title">
+        <h1>Dashboard</h1>
+        <!-- <select id="timeRange">
+                    <option value="6">Last 6 months</option>
+                    <option value="12">Last 12 months</option>
+                </select> -->
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="chart-section">
+        <h2>Energy Consume/Month</h2>
+        <canvas id="energyConsumptionChart"></canvas>
+      </div>
+
+      <div class="chart-section">
+        <h2>Real-Time Meter Readings</h2>
+        <div class="meter-readings">
+          <div class="reading-card">
+            <h3>Voltage</h3>
+            <p id="voltage">Loading...</p>
+            <span>V</span>
+          </div>
+          <div class="reading-card">
+            <h3>Current</h3>
+            <p id="current">Loading...</p>
+            <span>A</span>
+          </div>
+          <div class="reading-card">
+            <h3>Power</h3>
+            <p id="power">Loading...</p>
+            <span>W</span>
+          </div>
+          <div class="reading-card">
+            <h3>Frequency</h3>
+            <p id="frequency">Loading...</p>
+            <span>HZ</span>
+          </div>
+          <div class="reading-card">
+            <h3>Time-units</h3>
+            <p id="max-load">Loading...</p>
+            <span>W</span>
+          </div>
+          <div class="reading-card">
+            <h3>Total units used</h3>
+            <p id="totalunits">Loading...</p>
+            <span>W</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-container">
+        <div class="widget">
+          <h3>Real-Time Status</h3>
+          <p id="status-text">Loading...</p>
+          <span class="widget-icon">🔌</span>
+        </div>
+        <div class="widget">
+          <h3>Carbon-Emission</h3>
+          <p id="Carbon-Emission">Loading...</p>
+          <span class="widget-icon">☢️</span>
+        </div>
+        <div class="widget">
+          <h3>Trees Needed</h3>
+          <p id="treesneeded">Loading...</p>
+          <span class="widget-icon">🌳</span>
+        </div>
+        <div class="widget">
+          <h3>Usage Summary</h3>
+          <p id="usage-summary">Loading...</p>
+          <span class="widget-icon">⚡</span>
+        </div>
+        <div class="widget">
+          <h3>Refresh Data</h3>
+          <button class="widget-btn" id="refreshBtn" onclick="window.location.reload()">Refresh</button>
+          <span class="widget-icon">🔄</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-ticker">
+      <marquee>Empowering you with real-time energy insights—because knowledge is the first step to efficiency. Monitor,
+        analyze, optimize—take control of your energy usage.</marquee>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBjCGrFxgOYmCnkstXJ7FmkPdXVwHba3-E",
+      authDomain: "fypproject-444a6.firebaseapp.com",
+      databaseURL: "https://fypproject-444a6-default-rtdb.firebaseio.com",
+      projectId: "fypproject-444a6",
+      storageBucket: "fypproject-444a6.appspot.com",
+      messagingSenderId: "1022375542881",
+      appId: "1:1022375542881:web:40d8a9faf42f1e50eeea20",
+      measurementId: "G-9S73DS1KQY"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    let energyStoreValue = null;
+
+    function updateChart(monthsToShow) {
+      fetch('/get-uid')
+        .then(response => response.json())
+        .then(data => {
+          const uid = data.uid;
+          const db = firebase.database();
+
+          // Fetch real-time data from the sensorData node
+          db.ref('sensorData').on('value', (snapshot) => {
+            const sensorData = snapshot.val();
+            console.log('Ibad-ur-rehman', sensorData);
+
+            if (sensorData) {
+              // Update the dashboard with sensorData values
+              document.getElementById('voltage').textContent = sensorData.voltage ? `${sensorData.voltage} V` : 'N/A';
+              document.getElementById('current').textContent = sensorData.current ? `${sensorData.current} A` : 'N/A';
+              document.getElementById('power').textContent = sensorData.power ? `${sensorData.power} W` : 'N/A';
+              document.getElementById('frequency').textContent = sensorData.frequency ? `${sensorData.frequency} Hz` : 'N/A';
+              document.getElementById('max-load').textContent = sensorData.energy ? `${sensorData.energy} KWH` : 'N/A'; // Using energy as max-load for now
+              document.getElementById('totalunits').textContent = sensorData.total_units ? `${sensorData.total_units} W` : 'N/A';
+              //document.getElementById('timeunits').textContent = sensorData.time_units ? `${sensorData.time_units} W` : 'N/A';
+              document.getElementById('treesneeded').textContent = sensorData.treesneeded ? `${sensorData.treesneeded} Tree-Needed Per year` : 'N/A';
+              document.getElementById('Carbon-Emission').textContent = sensorData.carbonemission ? `${sensorData.carbonemission} KG` : 'N/A';
+              document.getElementById('usage-summary').textContent = `Last ${sensorData.energy || 0} kWh`;
+              document.getElementById('status-text').textContent = 'Online';
+              energyStoreValue = sensorData.energy
+            } else {
+              document.getElementById('status-text').textContent = 'Offline';
+              document.getElementById('voltage').textContent = 'N/A';
+              document.getElementById('treesneeded').textContent = 'N/A';
+              document.getElementById('Carbon-Emission').textContent = 'N/A';
+              document.getElementById('current').textContent = 'N/A';
+              document.getElementById('power').textContent = 'N/A';
+              document.getElementById('frequency').textContent = 'N/A';
+              document.getElementById('totalunits').textContent = 'N/A';
+              //document.getElementById('timeunits').textContent = 'N/A';
+              document.getElementById('max-load').textContent = 'N/A';
+              document.getElementById('usage-summary').textContent = 'N/A';
+            }
+            const ref = firebase.database().ref("history/sensor_logs");
+
+            const sensorDataSave = {
+              current: sensorData.current,
+              energy: sensorData.energy,
+              frequency: sensorData.frequency,
+              power: sensorData.power,
+              voltage: sensorData.voltage,
+              timeunits: sensorData.time_units,
+              totalunits: sensorData.total_units,
+              timestamp: Date.now()
+            };
+
+            // Push the correct object
+            // ref.push(sensorDataSave)
+            // .then(() => console.log("Data pushed successfully"))
+            // .catch(error => console.error("Error pushing data:", error));
+
+          });
+
+
+        })
+        .catch(err => console.error('Error fetching UID or data:', err));
+    }
+
+
+    // Initial chart load
+    updateChart(6);
+
+  </script>
+  <script>
+
+    //  Initialize Firebase
+    firebase.initializeApp({
+      apiKey: "AIzaSyBjCGrFxgOYmCnkstXJ7FmkPdXVwHba3-E",
+      authDomain: "fypproject-444a6.firebaseapp.com",
+      databaseURL: "https://fypproject-444a6-default-rtdb.firebaseio.com",
+      projectId: "fypproject-444a6",
+      storageBucket: "fypproject-444a6.appspot.com",
+      messagingSenderId: "1022375542881",
+      appId: "1:1022375542881:web:40d8a9faf42f1e50eeea20",
+      measurementId: "G-9S73DS1KQY"
+    });
+
+    const monthlySums = Array(12).fill(0);
+    const monthlyCounts = Array(12).fill(0);
+
+    function getSensorHistory() {
+      const ref = firebase.database().ref("history/sensor_logs");
+
+      ref.once("value")
+        .then(snapshot => {
+          const data = snapshot.val();
+          if (data) {
+            // Initialize arrays for 12 months
+            const monthlySums = new Array(12).fill(0);
+            const monthlyCounts = new Array(12).fill(0);
+
+            Object.values(data).forEach(entry => {
+              if (!entry.timestamp || typeof entry.totalunits !== 'number') return;
+
+              const date = new Date(entry.timestamp);
+              const monthIndex = date.getMonth(); // 0 = Jan, 11 = Dec
+
+              console.log('----------');
+              console.log('Total Units:', entry.totalunits);
+
+              monthlySums[monthIndex] = entry.totalunits ? entry.totalunits : 0;
+              monthlyCounts[monthIndex]++;
+            });
+
+            console.log(monthlyCounts);
+            console.log(monthlySums);
+
+            const monthlyAverages = monthlySums.map((sum, i) =>
+              monthlyCounts[i] > 0 ? (sum / monthlyCounts[i]) : 0
+            );
+
+            renderChart(monthlySums);
+          }
+          else {
+            console.warn("No history data found.");
+          }
+        })
+        .catch(error => console.error("Error fetching data:", error));
+    }
+
+    function renderChart(dataArray) {
+      const ctx = document.getElementById('energyConsumptionChart').getContext('2d');
+
+      const months = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+
+      console.log(dataArray);
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: months, // e.g., ['Jan', 'Feb', ...]
+          datasets: [{
+            label: 'Average Units (kWh)',  // Updated label
+            data: dataArray,               // monthlyAverages
+            borderWidth: 2,
+            fill: true,
+            backgroundColor: 'rgba(40, 167, 69, 0.4)',
+            borderColor: 'rgba(40, 167, 69, 1)',
+            tension: 0.2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            zoom: {
+              zoom: {
+                wheel: {
+                  enabled: true,  // Enable zooming with mouse wheel
+                },
+                pinch: {
+                  enabled: true   // Enable zooming on mobile
+                },
+                mode: 'x',         // Can be 'x', 'y', or 'xy'
+              },
+              pan: {
+                enabled: true,
+                mode: 'x',
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              min: 0,              // Keep minimum at 0
+              ticks: {
+                stepSize: 5        // Keep the step size for readability
+              }
+            }
+          }
+        }
+      });
+      Chart.register(ChartZoom);
+
+
+    }
+
+    //  Start it
+    getSensorHistory();
+  </script>
+</body>
+
+</html>

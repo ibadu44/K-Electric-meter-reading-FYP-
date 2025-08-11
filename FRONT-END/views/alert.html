@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alert - K-Electric Meter</title>
+    <link rel="stylesheet" href="/data.css"> <!-- Adjust to alert.css if different -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        .message-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 5px;
+            color: #856404;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .message-section.critical {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+
+        .message-section h3 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        #alertMessages {
+            margin: 0;
+            padding: 0;
+        }
+
+        #alertMessages p {
+            margin: 5px 0;
+        }
+
+        .nav-item .icon {
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.glow .icon {
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 5px #ffeb3b, 0 0 10px #ffeb3b, 0 0 15px #ffeb3b;
+                color: #ffeb3b;
+            }
+
+            to {
+                text-shadow: 0 0 10px #ff9800, 0 0 20px #ff9800, 0 0 30px #ff9800;
+                color: #ff9800;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-text">K-ELECTRIC</span>
+            <div class="logo-glow"></div>
+        </div>
+        <nav class="nav-menu">
+            <a href="/home" class="nav-item">
+                <span class="icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </a>
+            <a href="/dashboard" class="nav-item">
+                <span class="icon">📊</span>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a href="/data" class="nav-item">
+                <span class="icon">📋</span>
+                <span class="nav-label">Data</span>
+            </a>
+            <a href="/alert" class="nav-item" id="alertNavItem">
+                <span class="icon">🔔</span>
+                <span class="nav-label">Alert</span>
+            </a>
+            <a href="/logout" class="nav-item">
+                <span class="icon">🚪</span>
+                <span class="nav-label">Sign Out</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <div class="header-title">
+                <h1>Alert</h1>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="message-section" id="alertContainer">
+                <h3>Alert Notification</h3>
+                <div id="alertMessages"></div>
+            </div>
+        </div>
+
+        <div class="footer-ticker">
+            <marquee>Empowering you with real-time energy insights—because knowledge is the first step to efficiency.
+                Monitor, analyze, optimize—take control of your energy usage.</marquee>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyBjCGrFxgOYmCnkstXJ7FmkPdXVwHba3-E",
+            authDomain: "fypproject-444a6.firebaseapp.com",
+            databaseURL: "https://fypproject-444a6-default-rtdb.firebaseio.com",
+            projectId: "fypproject-444a6",
+            storageBucket: "fypproject-444a6.appspot.com",
+            messagingSenderId: "1022375542881",
+            appId: "1:1022375542881:web:40d8a9faf42f1e50eeea20",
+            measurementId: "G-9S73DS1KQY"
+        };
+        firebase.initializeApp(firebaseConfig);
+
+        const monthlySums = Array(12).fill(0);
+        const monthlyCounts = Array(12).fill(0);
+
+        function updateAlerts() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMonth = now.getMonth(); // 0 = Jan, 11 = Dec
+            const alertMessagesDiv = document.getElementById('alertMessages');
+            const alertContainer = document.getElementById('alertContainer');
+            const alertNavItem = document.getElementById('alertNavItem');
+            let messages = [];
+
+            // Time-based alert (7 PM to 10 PM)
+            if (currentHour >= 19 && currentHour < 22) {
+                messages.push('► Alert: Please use fewer units between 7 PM and 10 PM to optimize energy consumption.');
+            }
+
+            // Unit-based alerts (current month's total units)
+            const currentMonthUnits = monthlySums[currentMonth] || 0;
+            if (currentMonthUnits > 500) {
+                messages.push('► Emergency: Your unit consumption has exceeded 500 units this month. Immediate drastic reduction is necessary!');
+                alertContainer.classList.add('critical');
+            } else if (currentMonthUnits > 400) {
+                messages.push('► Severe Warning: Your unit consumption has exceeded 400 units this month. Urgent action is required to cut down usage.');
+                alertContainer.classList.add('critical');
+            } else if (currentMonthUnits > 300) {
+                messages.push('► Critical Warning: Your unit consumption has exceeded 300 units this month. Immediate reduction is highly recommended.');
+                alertContainer.classList.add('critical');
+            } else if (currentMonthUnits > 200) {
+                messages.push('► Warning: Your unit consumption has exceeded 200 units this month. Take immediate action to reduce usage.');
+                alertContainer.classList.add('critical');
+            } else if (currentMonthUnits > 100) {
+                messages.push('► Alert: Your unit consumption has exceeded 100 units this month. Consider reducing usage.');
+            }
+
+
+
+            // Update the UI with alerts and toggle glow
+            alertMessagesDiv.innerHTML = '';
+            if (messages.length > 0) {
+                messages.forEach(message => {
+                    alertMessagesDiv.innerHTML += `<p><b>${message}</b></p><p></p>`; // Add blank <p> for spacing
+                });
+                alertMessagesDiv.innerHTML += `<p>Time: ${now.toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi' })} PKT, ${now.toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' })}</p><p></p>`; // Add blank <p> after timestamp
+                alertNavItem.classList.add('glow'); // Add glow class when there are alerts
+            } else {
+                alertMessagesDiv.innerHTML = '<p>No alerts at this time.</p>';
+                alertNavItem.classList.remove('glow'); // Remove glow when no alerts
+            }
+        }
+
+        function getSensorHistory() {
+            const ref = firebase.database().ref("history/sensor_logs");
+
+            ref.once("value")
+                .then(snapshot => {
+                    const data = snapshot.val();
+                    if (data) {
+                        monthlySums.fill(0); // Reset monthly sums
+                        monthlyCounts.fill(0); // Reset monthly counts
+
+                        Object.values(data).forEach(entry => {
+                            if (!entry.timestamp || typeof entry.totalunits !== 'number') return;
+
+                            const date = new Date(entry.timestamp);
+                            const monthIndex = date.getMonth(); // 0 = Jan, 11 = Dec
+
+                            console.log('----------');
+                            console.log('Total Units:', entry.totalunits);
+
+                            monthlySums[monthIndex] = entry.totalunits ? entry.totalunits : 0;
+                            monthlyCounts[monthIndex]++;
+                        });
+
+                        console.log(monthlyCounts);
+                        console.log(monthlySums);
+                        const monthlyAverages = monthlySums.map((sum, i) =>
+                            monthlyCounts[i] > 0 ? (sum / monthlyCounts[i]) : 0
+                        );
+
+                        // Update alerts after fetching data
+                        updateAlerts();
+                    } else {
+                        console.warn("No history data found.");
+                        updateAlerts(); // Show no alerts if no data
+                    }
+                })
+                .catch(error => {
+                    console.error("Error fetching data:", error);
+                    updateAlerts(); // Show no alerts on error
+                });
+        }
+
+        // Run on page load and periodically check time
+        document.addEventListener('DOMContentLoaded', () => {
+            getSensorHistory();
+            setInterval(updateAlerts, 60000); // Check every minute
+        });
+    </script>
+</body>
+
+</html>

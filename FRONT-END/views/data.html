@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data - K-Electric Meter</title>
+    <link rel="stylesheet" href="/data.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+
+      </style>
+    </head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-text">K-ELECTRIC</span>
+            <div class="logo-glow"></div>
+        </div>
+        <nav class="nav-menu">
+            <a href="/home" class="nav-item">
+                <span class="icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </a>
+            <a href="/dashboard" class="nav-item">
+                <span class="icon">📊</span>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a href="/data" class="nav-item active">
+                <span class="icon">📋</span>
+                <span class="nav-label">Data</span>
+            </a>
+            <a href="/alert" class="nav-item" id="alertNavItem">
+                <span class="icon">🔔</span>
+                <span class="nav-label">Alert</span>
+            </a>
+            <a href="/logout" class="nav-item">
+                <span class="icon">🚪</span>
+                <span class="nav-label">Sign Out</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <div class="header-title">
+                <h1>Data</h1>
+            </div>
+            <button id="downloadBtn" class="download-btn">Download as PDF</button>
+        </div>
+
+        <div class="content">
+            <div class="chart-section">
+                <h2>Meter Data</h2>
+                <div id="dataChart"></div>
+
+                <div id="chartError" class="error-message" style="display: none;"></div>
+                <div class="image-section">
+                    <h3>Image :</h3>
+                    <img id="meterImage" src="" alt="Meter Image" style="display: none;">
+                    <p id="imageError" style="display: none;">Failed to load image.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-ticker">
+            <marquee>Empowering you with real-time energy insights—because knowledge is the first step to efficiency. Monitor, analyze, optimize—take control of your energy usage.</marquee>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        const firebaseConfig = {
+            apiKey: "AIzaSyBjCGrFxgOYmCnkstXJ7FmkPdXVwHba3-E",
+            authDomain: "fypproject-444a6.firebaseapp.com",
+            databaseURL: "https://fypproject-444a6-default-rtdb.firebaseio.com",
+            projectId: "fypproject-444a6",
+            storageBucket: "fypproject-444a6.appspot.com",
+            messagingSenderId: "1022375542881",
+            appId: "1:1022375542881:web:40d8a9faf42f1e50eeea20",
+            measurementId: "G-9S73DS1KQY"
+        };
+        firebase.initializeApp(firebaseConfig);
+
+        let dataChartInstance = null;
+        let chartData = { months: [], energyData: [] };
+
+        function displayMeterImage() {
+        const imgElement = document.getElementById('meterImage');
+        const errorElement = document.getElementById('imageError');
+
+        const ref = firebase.database().ref("image"); // assumes "image" is a string with base64 data
+
+        ref.once('value')
+            .then(snapshot => {
+                console.log('snapshot',snapshot.val().image);
+                
+                const base64Image = snapshot.val().image;
+
+                if (base64Image && typeof base64Image === 'string') {
+                    imgElement.src = `data:image/jpeg;base64,${base64Image}`;
+                    imgElement.style.display = 'block';
+                    errorElement.style.display = 'none';
+                } else {
+                    throw new Error('Invalid or empty base64 image data.');
+                }
+            })
+            .catch(err => {
+                console.error('Error displaying image:', err);
+                errorElement.textContent = 'Failed to load image: Invalid base64 data.';
+                errorElement.style.display = 'block';
+                imgElement.style.display = 'none';
+            });
+        }
+
+
+        function downloadPssDF() {
+            if (chartData.months.length === 0) {
+                alert('No data available to download. Please load data first.');
+                return;
+            }
+            const doc = new jsPDF();
+            doc.setFontSize(20);
+            doc.text('K-Electric Meter Data History', 20, 20);
+            doc.setFontSize(12);
+            doc.text('Meter Data History (PKR)', 20, 40);
+            doc.setFontSize(10);
+            doc.text('Month', 20, 50);
+            doc.text('Energy Bill (PKR)', 100, 50);
+            chartData.months.forEach((month, index) => {
+                const yPos = 60 + index * 10;
+                doc.text(month, 20, yPos);
+                doc.text(chartData.energyData[index].toFixed(2), 100, yPos);
+            });
+            doc.save('K-Electric_Data_History.pdf');
+        }
+
+        displayMeterImage()
+    </script>
+
+
+    <!-- Include Grid.js CSS -->
+    <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
+    <!-- Include Grid.js Script -->
+    <script src="https://unpkg.com/gridjs/dist/gridjs.umd.js"></script>
+
+    <script>
+        const ref = firebase.database().ref("history/sensor_logs");
+      
+        ref.once("value")
+          .then(snapshot => {
+            const data = [];
+      
+            snapshot.forEach(child => {
+              const entry = child.val();
+              data.push([
+                entry.current || "N/A",
+                entry.energy || "N/A",
+                entry.frequency || "N/A",
+                entry.power || "N/A",
+                entry.voltage || "N/A",
+                entry.total_units || "N/A",
+                new Date(entry.timestamp).toLocaleString() || "N/A"
+              ]);
+            });
+      
+            new gridjs.Grid({
+              columns: ['Current', 'Energy', 'Frequency', 'Power', 'Voltage','totalunits','Timestamp'], // data table ka andr jo values add krni ha wo yeah sa hon gi.
+              data: data,
+              pagination: { limit: 5 },
+              sort: true,
+              search: true
+            }).render(document.getElementById("dataChart"));
+          })
+          .catch(error => console.error("Error fetching data:", error));
+    </script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    async function downloadPDF() {
+        const ref = firebase.database().ref("history/sensor_logs");
+
+        try {
+            const snapshot = await ref.once("value");
+
+            if (!snapshot.exists()) {
+                alert("No data available to download.");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let y = 20;
+
+            doc.setFontSize(16);
+            doc.text("K-Electric Meter Sensor Data Reading", 20, y);
+            y += 10;
+
+            doc.setFontSize(8);
+            doc.text("Timestamp", 10, y);
+            doc.text("Total-units", 40, y);
+            doc.text("Current", 60, y);
+            doc.text("Voltage", 80, y);
+            doc.text("Power", 110, y);
+            doc.text("Energy", 140, y);
+            doc.text("Freq", 170, y);
+            y += 10;
+
+            snapshot.forEach(child => {
+                const entry = child.val();
+                const timestamp = new Date(entry.timestamp).toLocaleString();
+                doc.text(timestamp, 3, y);
+                doc.text(String(entry.total_units || 'N/A'), 42, y);
+                doc.text(String(entry.current || 'N/A'), 60, y);
+                doc.text(String(entry.voltage || 'N/A'), 80, y);
+                doc.text(String(entry.power || 'N/A'), 110, y);
+                doc.text(String(entry.energy || 'N/A'), 140, y);
+                doc.text(String(entry.frequency || 'N/A'), 170, y);
+                y += 10;
+
+                if (y > 270) {
+                    doc.addPage();
+                    y = 20;
+                }
+            });
+
+            doc.save("K-Electric_Full_Sensor_Data.pdf");
+
+        } catch (error) {
+            console.error("Error fetching data for PDF:", error);
+            alert("Failed to download PDF.");
+        }
+    }
+
+    // Attach the click event
+    document.getElementById("downloadBtn").addEventListener("click", downloadPDF);
+</script>
+
+</body>
+</html>

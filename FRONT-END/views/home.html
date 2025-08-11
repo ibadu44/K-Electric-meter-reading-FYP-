@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - K-Electric Meter</title>
+    <link rel="stylesheet" href="/home.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span class="logo-text">K-ELECTRIC</span>
+            <div class="logo-glow"></div>
+        </div>
+        <nav class="nav-menu">
+            <a href="/home" class="nav-item active">
+                <span class="icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </a>
+            <a href="/dashboard" class="nav-item">
+                <span class="icon">📊</span>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a href="/data" class="nav-item">
+                <span class="icon">📋</span>
+                <span class="nav-label">Data</span>
+            </a>
+            <a href="/alert" class="nav-item" id="alertNavItem">
+                <span class="icon">🔔</span>
+                <span class="nav-label">Alert</span>
+            </a>
+            <a href="/logout" class="nav-item">
+                <span class="icon">🚪</span>
+                <span class="nav-label">Sign Out</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <div class="header-title">
+                <h1>Home</h1>
+            </div>
+        </div>
+
+        <div class="content">
+
+
+            <div class="chart-section">
+                <h2>Electric Charges/Month</h2>
+                <canvas id="energyConsumptionChart"></canvas>
+            </div>
+
+            <div class="chart-section">
+                <h2>Bill Amount (PKR)</h2>
+                <div class="consumption-stats">
+                    <div class="stat-card">
+                        <h3>This Month's Bill Summary</h3>
+                        <p><strong>Units Consumed:</strong> <span id="monthly-units">Loading...</span></p>
+                        <p class="bill-text"><strong>Total Bill:</strong> <span id="monthly-cost">Loading...</span> PKR</p>
+
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>Charges Breakdown</h3>
+                        <p>GST: <span id="gst">-</span> PKR</p>
+                        <p>Electricity Duty: <span id="electricity-duty">-</span> PKR</p>
+                        <p>TV License Fee: <span id="tv-fee">-</span> PKR</p>
+                        <p>PHL Surcharge: <span id="phl-surcharge">-</span> PKR</p>
+                    </div>
+                </div>
+            </div>
+
+
+
+        </div>
+
+        <div class="footer-ticker">
+            <marquee>Empowering you with real-time energy insights—because knowledge is the first step to efficiency.
+                Monitor, analyze, optimize—take control of your energy usage.</marquee>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+    <script>
+
+        //  Initialize Firebase
+        firebase.initializeApp({
+            apiKey: "AIzaSyBjCGrFxgOYmCnkstXJ7FmkPdXVwHba3-E",
+            authDomain: "fypproject-444a6.firebaseapp.com",
+            databaseURL: "https://fypproject-444a6-default-rtdb.firebaseio.com",
+            projectId: "fypproject-444a6",
+            storageBucket: "fypproject-444a6.appspot.com",
+            messagingSenderId: "1022375542881",
+            appId: "1:1022375542881:web:40d8a9faf42f1e50eeea20",
+            measurementId: "G-9S73DS1KQY"
+        });
+
+        const monthlySums = Array(12).fill(0);
+        const monthlyCounts = Array(12).fill(0);
+        let Bills = Array(12).fill(0);
+
+        function getSensorHistory() {
+            const ref = firebase.database().ref("history/sensor_logs");
+
+            ref.once("value")
+                .then(snapshot => {
+                    const data = snapshot.val();
+                    if (data) {
+                        // Initialize arrays for 12 months
+                        const monthlySums = new Array(12).fill(0);
+                        const monthlyCounts = new Array(12).fill(0);
+
+                        Object.values(data).forEach(entry => {
+                            if (!entry.timestamp || typeof entry.totalunits !== 'number') return;
+
+                            const date = new Date(entry.timestamp);
+                            const monthIndex = date.getMonth(); // 0 = Jan, 11 = Dec
+
+                            console.log('----------');
+                            console.log('Total Units:', entry.totalunits);
+
+                            monthlySums[monthIndex] = entry.totalunits ? entry.totalunits : 0;
+                            monthlyCounts[monthIndex]++;
+                        });
+
+                        console.log(monthlyCounts);
+                        console.log(monthlySums);
+
+                        const monthlyAverages = monthlySums.map((sum, i) =>
+                            monthlyCounts[i] > 0 ? (sum / monthlyCounts[i]) : 0
+                        );
+
+                        updateMonthlyBillDetails(monthlySums)
+                        Bills = calculateMonthlyBills(monthlySums)
+                        console.log('=====>',Bills);
+                        renderChart(Bills);
+                    }
+                    else {
+                        console.warn("No history data found.");
+                    }
+                })
+                .catch(error => console.error("Error fetching data:", error));
+        }
+        getSensorHistory();
+        function renderChart(dataArray) {
+            const ctx = document.getElementById('energyConsumptionChart').getContext('2d');
+
+            const months = getLast12Months();
+
+            console.log('11111=>',dataArray);
+            const chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: months, // e.g., ['Jan', 'Feb', ...]
+                    datasets: [{
+                        label: 'Month Bill History',  // Updated label
+                        data: dataArray,               // monthlyAverages
+                        borderWidth: 2,
+                        fill: true,
+                        backgroundColor: 'rgba(40, 167, 69, 0.4)',
+                        borderColor: 'rgba(40, 167, 69, 1)',
+                        tension: 0.2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        zoom: {
+                            zoom: {
+                                wheel: {
+                                    enabled: true,  // Enable zooming with mouse wheel
+                                },
+                                pinch: {
+                                    enabled: true   // Enable zooming on mobile
+                                },
+                                mode: 'x',         // Can be 'x', 'y', or 'xy'
+                            },
+                            pan: {
+                                enabled: true,
+                                mode: 'x',
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0,              // Keep minimum at 0
+                            ticks: {
+                                stepSize: 5        // Keep the step size for readability
+                            }
+                        }
+                    }
+                }
+            });
+            Chart.register(ChartZoom);
+
+
+        }
+
+        // K-Electric Bill Calculator for Residential Users
+        function calculateKElectricBill(unitsConsumed) {
+            // Tariff rates (PKR per unit) based on slabs
+            const tariffSlabs = [
+                { range: [1, 100], rate: 11.69 },       // 1-100 units
+                { range: [101, 200], rate: 14.16 },     // 101-200 units
+                { range: [201, 300], rate: 30.07 },     // 201-300 units
+                { range: [301, 400], rate: 32.03 },     // 301-400 units
+                { range: [401, 500], rate: 35.24 },     // 401-500 units
+                { range: [501, 600], rate: 36.66 },     // 501-600 units
+                { range: [601, 700], rate: 41.97 },     // 601-700 units
+                { range: [701, Infinity], rate: 47.00 } // Above 700 units
+            ];
+
+            // Other fixed charges and surcharges
+            const fixedCharges = 0;                  // Fixed charges (PKR)
+            const gstRate = 0.18;                    // General Sales Tax (18%)
+            const electricityDutyRate = 0.0154;      // Electricity Duty (1.54%)
+            const tvLicenseFee = 35;                 // PTV License Fee (PKR)
+            const fpaPerUnit = 0;                    // Fuel Price Adjustment (PKR/unit)
+            const qtaPerUnit = 0;                    // Quarterly Tariff Adjustment (PKR/unit)
+            const KMC = 20;                          // KMC/Meter Rent (PKR)
+            const phlSurcharge = unitsConsumed * 0.43; // PHL surcharge (Rs. 0.43 per unit)
+
+            let remainingUnits = unitsConsumed;      // Remaining units to process
+            let energyCharges = 0;                   // Total energy charge
+
+            // Calculate energy charges slab-wise
+            for (let slab of tariffSlabs) {
+                if (remainingUnits <= 0) break;      // Stop if no units left to charge
+
+                const [min, max] = slab.range;       // Get slab range
+                const unitsInSlab = Math.min(remainingUnits, max - min + 1); // Units in this slab
+
+                if (min === 0 && unitsConsumed <= 50) {
+                    energyCharges += unitsConsumed * slab.rate; // Lifeline case
+                    remainingUnits = 0;                          // All units charged
+                } else if (min > 0) {
+                    if (unitsConsumed >= min) {
+                        energyCharges += unitsInSlab * slab.rate; // Add slab-wise charge
+                        remainingUnits -= unitsInSlab;            // Subtract used units
+                    }
+                }
+            }
+
+            const electricityDuty = energyCharges * electricityDutyRate; // Calculate electricity duty
+            const fpa = unitsConsumed * fpaPerUnit;                      // Fuel price adjustment
+            const qta = unitsConsumed * qtaPerUnit;                      // Quarterly tariff adjustment
+
+            let totalBill = energyCharges + fixedCharges + electricityDuty + fpa + qta + phlSurcharge; // Pre-GST total
+            let gst = totalBill * gstRate;                           // GST on above total
+            totalBill = totalBill + gst + KMC + tvLicenseFee;        // Final total with tax & surcharges
+
+            // Return a detailed breakdown
+            return {
+                unitsConsumed,                                       // Units used
+                energyCharges: energyCharges.toFixed(2),             // Main slab-based energy charges
+                fixedCharges: fixedCharges.toFixed(2),               // Fixed connection charges
+                gst: gst.toFixed(2),                                 // GST
+                electricityDuty: electricityDuty.toFixed(2),         // Electricity duty
+                tvLicenseFee: tvLicenseFee.toFixed(2),               // TV fee
+                fpa: fpa.toFixed(2),                                 // Fuel adjustment
+                qta: qta.toFixed(2),                                 // Quarterly adjustment
+                KMC: KMC.toFixed(2),                                 // KMC/meter rent
+                totalBill: totalBill.toFixed(2),                     // Final total payable
+                phlSurcharge: phlSurcharge.toFixed(2)                // Power Holding surcharge
+            };
+        }
+
+        function calculateMonthlyBills(monthlyUnitsArray) {
+            const monthlyBills = []; // Result array for monthly bills
+
+            for (let units of monthlyUnitsArray) {
+                const result = calculateKElectricBill(units); // Use your existing function
+                monthlyBills.push(parseFloat(result.totalBill)); // Push only totalBill as float
+            }
+
+            return monthlyBills; // Return array of bills for each month
+        }
+
+        function getLast12Months () {
+            const now = new Date();
+            const currentMonth = now.getMonth(); // 0-based index (0 = January)
+            const months = [];
+
+            for (let i = 0; i <= currentMonth; i++) {
+                const date = new Date(now.getFullYear(), i, 1);
+                const monthName = date.toLocaleString('default', { month: 'long' });
+                months.push(monthName);
+            }
+
+            return months;
+        };
+
+        function updateMonthlyBillDetails(unitsArray) {
+            const currentMonthIndex = new Date().getMonth(); // 0=Jan, 1=Feb, etc.
+            const currentUnits = unitsArray[currentMonthIndex]; // Get units for this month
+
+            const bill = calculateKElectricBill(currentUnits); // Use your calculator
+
+            // Calculate average unit price
+            const unitPrice = (bill.energyCharges / currentUnits) || 0; // Avoid divide by zero
+
+            // Update DOM
+            document.getElementById('monthly-units').textContent = currentUnits.toFixed(2); // Units
+            document.getElementById('monthly-cost').textContent = bill.totalBill; // Total bill
+
+            // Breakdown
+            document.getElementById('gst').textContent = bill.gst;
+            document.getElementById('electricity-duty').textContent = bill.electricityDuty;
+            document.getElementById('tv-fee').textContent = bill.tvLicenseFee;
+            document.getElementById('phl-surcharge').textContent = parseFloat(bill.phlSurcharge).toFixed(2);
+        }
+
+
+    </script>
+</body>
+
+</html>
